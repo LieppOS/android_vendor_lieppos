@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     microG Companion (com.android.vending): every signature|privileged
+     permission it requests. INSTALL/DELETE_PACKAGES back microG's optional
+     "install apps" / asset-delivery features (vending_apps_install etc.), which
+     stay OFF until the user enables them in microG settings (see settings.xml).
+     FAKE_PACKAGE_SIGNATURE dropped: not defined on LineageOS 24.
+-->
+<permissions>
+    <privapp-permissions package="com.android.vending">
+        <permission name="android.permission.INSTALL_PACKAGES"/>
+        <permission name="android.permission.DELETE_PACKAGES"/>
+        <permission name="android.permission.INTERACT_ACROSS_USERS"/>
+    </privapp-permissions>
+</permissions>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Same as lineageos4microg/android_vendor_partner_gms. These only matter once
+     the user enables Cloud Messaging / location in microG; they do not enable
+     any network service by themselves.
+-->
+<config>
+    <!-- Push connection must survive Doze and Data Saver -->
+    <allow-in-power-save package="com.google.android.gms" />
+    <allow-in-data-usage-save package="com.google.android.gms" />
+    <!-- System network location provider -->
+    <allow-unthrottled-location package="com.google.android.gms" />
+</config>

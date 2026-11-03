@@ -6,8 +6,7 @@ This document lists the ROM features and LieppOS-specific additions carried unde
 
 - **mano buildas / personal** (`lineage_arm64_bvNE`): full personal build with microG plus all personal and hardware-niche apps.
 - **Vanilla** (`lineage_arm64_bvNE_vanilla`): no GMS, no microG, no F-Droid; keeps the LieppOS common base.
-- **Semi** (`lineage_arm64_bvNE_semi`): microG + F-Droid + F-Droid Privileged Extension + preconfigured repositories.
-- **Google's / GApps** (`lineage_arm64_bvNE_gapps`): real GApps via MindTheGapps extraction/integration.
+- **Semi** (`lineage_arm64_bvNE_semi`): complete microG + Aurora Store (no F-Droid).
 - Per-flavor `ro.lieppos.flavor` property.
 - Per-flavor isolated `OUT_DIR=out/<flavor>` build output support.
 - Shared product target base for Treble/GSI flavor products.
@@ -52,18 +51,15 @@ This document lists the ROM features and LieppOS-specific additions carried unde
 - Default permissions for Déjà Vu NLP backend.
 - `lieppos-microg-location-defaults.sh` service to apply microG/network-location defaults.
 - microG network/fused-location compatibility fixes.
-- F-Droid + F-Droid Privileged Extension support in Semi flavor.
-- `additional_repos.xml` for preconfigured F-Droid/microG repositories.
-- MindTheGapps extraction helper and generated `vendor/gapps` wiring for GApps flavor.
 
 ## Personal / hardware-niche apps
 
 - **TinyDisplay** full sub-screen renderer in personal flavor.
-- **TinyDisplayService** minimal sub-screen power-saver in Vanilla/Semi/GApps flavors; turns the secondary LCD fully off at boot.
+- **TinyDisplayService** minimal sub-screen power-saver in Vanilla/Semi flavors; turns the secondary LCD fully off at boot.
 - **SeklysMorka** personal app.
 - **AndroidNfc** privileged app.
 - AndroidNfc `MANAGE_USB` privapp allowlist.
-- **Android Auto / Gearhead** privileged stub + overlay for wired/wireless Android Auto with microG/GApps.
+- **Android Auto / Gearhead** privileged stub + overlay for wired/wireless Android Auto with microG.
 - Android Auto privileged permission allowlist.
 - MeaWallet support work: fingerprint/serial persistence for token quota compatibility.
 

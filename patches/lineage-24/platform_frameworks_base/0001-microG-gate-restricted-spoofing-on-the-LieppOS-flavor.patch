@@ -1,0 +1,54 @@
+From: LieppOS <lieppos@local>
+Subject: [PATCH] microG: gate restricted spoofing on the LieppOS flavor
+
+LineageOS enables its restricted microG signature spoofing (only
+com.google.android.gms / com.android.vending, only with the microG release
+key, only with the genuine Google fake-signature) whenever ro.debuggable=1.
+
+Let the build flavor decide instead: ro.lieppos.microg_restricted_spoofing
+= true (microG flavors) enables it on user builds as well; = false (vanilla
+and Google-apps flavors) disables it even on userdebug, so a user-installed
+microG cannot spoof there. If the property is unset, LineageOS behaviour is
+kept. The scope of the spoofing itself is unchanged; AppsFilterImpl's
+force-queryable exception uses the same isMicrogSigned() gate.
+
+Port of patches/personal/platform_frameworks_base/0003 (LineageOS 23.2 GSI)
+to LineageOS 24, with the false case now actively disabling spoofing.
+---
+diff --git a/services/core/java/com/android/server/pm/ComputerEngine.java b/services/core/java/com/android/server/pm/ComputerEngine.java
+--- a/services/core/java/com/android/server/pm/ComputerEngine.java
++++ b/services/core/java/com/android/server/pm/ComputerEngine.java
+@@ -109,6 +109,7 @@ import android.os.IBinder;
+ import android.os.ParcelableException;
+ import android.os.PatternMatcher;
+ import android.os.Process;
++import android.os.SystemProperties;
+ import android.os.Trace;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+@@ -1491,8 +1492,24 @@ public class ComputerEngine implements Computer {
+ 
+     public static native boolean isDebuggable();
+ 
++    // LieppOS: the build flavor decides, not ro.debuggable. microG flavors set
++    // ro.lieppos.microg_restricted_spoofing=true (so user builds work too);
++    // vanilla and Google-apps flavors set it to false (so a user-installed microG
++    // cannot spoof even on userdebug). Unset keeps the LineageOS behaviour.
++    private static volatile Boolean sMicrogSpoofingEnabled;
++
++    private static boolean isMicrogSpoofingEnabled() {
++        Boolean enabled = sMicrogSpoofingEnabled;
++        if (enabled == null) {
++            enabled = SystemProperties.getBoolean("ro.lieppos.microg_restricted_spoofing",
++                    isDebuggable());
++            sMicrogSpoofingEnabled = enabled;
++        }
++        return enabled;
++    }
++
+     public static boolean isMicrogSigned(AndroidPackage p) {
+-        if (!isDebuggable()) {
++        if (!isMicrogSpoofingEnabled()) {
+             return false;
+         }
+ 

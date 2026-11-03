@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<!--
+     LieppOS defaults for microG Services, installed as
+     /product/etc/com.google.android.gms/settings.xml. microG reads them only
+     while the user has not changed a setting; every switch stays editable in
+     microG Settings. Keys: GmsCore v0.3.17 SettingsContract.
+
+     Nothing here talks to Google or another server until the user opts in:
+       - device registration (check-in) and Cloud Messaging (FCM/GCM): off
+       - SafetyNet / Play Integrity and DroidGuard: off (the built-in, embedded
+         DroidGuard stays available; no standalone DroidGuard Helper is shipped)
+       - online Wi-Fi/cell location lookup: off, but beaconDB is preselected as
+         the service, so enabling "Request from online service" just works
+       - contributing scans, OSM Nominatim geocoder, Play licensing/billing/
+         asset delivery/app installs: off
+     On-device learning of Wi-Fi/cell positions from GNSS fixes stays on (it is
+     local only and lets network location work offline over time).
+-->
+<map>
+    <boolean name="checkin_enable_service" value="false" />
+    <boolean name="gcm_enable_mcs_service" value="false" />
+
+    <boolean name="safetynet_enabled" value="false" />
+    <boolean name="droidguard_enabled" value="false" />
+
+    <string name="location_online_source">beacondb</string>
+    <boolean name="location_wifi_mls" value="false" />
+    <boolean name="location_cell_mls" value="false" />
+    <boolean name="location_ichnaea_contribute" value="false" />
+    <boolean name="location_wifi_learning" value="true" />
+    <boolean name="location_cell_learning" value="true" />
+    <boolean name="location_geocoder_nominatim" value="false" />
+
+    <boolean name="vending_licensing" value="false" />
+    <boolean name="vending_licensing_purchase_free_apps" value="false" />
+    <boolean name="vending_billing" value="false" />
+    <boolean name="vending_asset_delivery" value="false" />
+    <boolean name="vending_device_sync" value="false" />
+    <boolean name="vending_split_install" value="false" />
+    <boolean name="vending_apps_install" value="false" />
+</map>

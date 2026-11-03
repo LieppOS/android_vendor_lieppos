@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# Prepare a LineageOS 24 tree for a LieppOS device build of one flavor.
+# Run from the top of the Android tree (vendor/lieppos must be present there).
+#
+#   vendor/lieppos/tools/lieppos-prepare.sh <personal|semi|vanilla>
+#
+# 1. Applies vendor/lieppos/patches/lineage-24/<project>/*.patch idempotently:
+#    already applied -> skipped, applies cleanly -> applied, otherwise -> error.
+# 2. Fetches and verifies the flavor's pinned prebuilts (tools/fetch-prebuilts.sh).
+#
+set -euo pipefail
+
+FLAVOR=${1:-}
+case "$FLAVOR" in personal|semi|vanilla) ;; *)
+    echo "usage: $0 <personal|semi|vanilla>" >&2; exit 2 ;;
+esac
+
+TOP=$(pwd)
+VL="$TOP/vendor/lieppos"
+[ -f "$VL/config/common_full_phone.mk" ] || { echo "run from the Android tree top (vendor/lieppos missing)" >&2; exit 1; }
+export APKSIGNER_JAR="${APKSIGNER_JAR:-$TOP/prebuilts/sdk/tools/linux/lib/apksigner.jar}"
+
+git_() { git -c safe.directory='*' "$@"; }
+
+# --- 1. platform patches ------------------------------------------------------
+patch_root="$VL/patches/lineage-24"
+for dir in "$patch_root"/*/; do
+    [ -d "$dir" ] || continue
+    name=$(basename "$dir")
+    project=$(sed -e 's/^platform_//' -e 's;_;/;g' <<<"$name")
+    [ -d "$TOP/$project" ] || { echo "patch target $project missing" >&2; exit 1; }
+    for p in "$dir"*.patch; do
+        [ -f "$p" ] || continue
+        if git_ -C "$TOP/$project" apply --check -R "$p" 2>/dev/null; then
+            echo "patch    applied  $project: $(basename "$p")"
+        elif git_ -C "$TOP/$project" apply --check "$p" 2>/dev/null; then
+            git_ -C "$TOP/$project" apply "$p"
+            echo "patch    APPLIED  $project: $(basename "$p")"
+        else
+            echo "patch    CONFLICT $project: $(basename "$p")" >&2
+            exit 1
+        fi
+    done
+done
+
+# --- 2. prebuilts -------------------------------------------------------------
+case "$FLAVOR" in
+    personal|semi) "$VL/tools/fetch-prebuilts.sh" microg aurora ;;
+esac

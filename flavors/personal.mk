@@ -1,5 +1,5 @@
-# "mano buildas" — full personal build. = common (lieppos.mk) + microG +
-# every personal/hardware-niche app. This reproduces the pre-flavor build.
+# "mano buildas" — full personal build. = common (lieppos.mk) + complete
+# microG + Aurora Store (microg-common.mk) + every personal/hardware-niche app.
 
 $(call inherit-product, vendor/lieppos/flavors/microg-common.mk)
 

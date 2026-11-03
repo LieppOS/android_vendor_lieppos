@@ -1,0 +1,4 @@
+# Fetched by tools/fetch-prebuilts.sh from prebuilts.lock; never commit payloads.
+*.apk
+*.zip
+*.part

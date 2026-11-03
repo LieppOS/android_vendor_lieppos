@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Deliberately minimal (partner_gms pre-grants contacts, camera, SMS, phone,
+     storage, sensors and overlay too). Only what the ROM-integrated network
+     location provider cannot work without, plus notifications. Everything else
+     is requested by microG's self-check when the user enables a feature.
+     All grants are non-fixed: the user can revoke them in Settings.
+-->
+<exceptions>
+    <exception package="com.google.android.gms">
+        <!-- Network location provider: Wi-Fi/cell scans for any requesting app -->
+        <permission name="android.permission.ACCESS_COARSE_LOCATION" fixed="false"/>
+        <permission name="android.permission.ACCESS_FINE_LOCATION" fixed="false"/>
+        <permission name="android.permission.ACCESS_BACKGROUND_LOCATION" fixed="false"/>
+        <!-- Account and push (FCM) notifications -->
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false"/>
+    </exception>
+</exceptions>

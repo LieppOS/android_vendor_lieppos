@@ -4,8 +4,9 @@
 # inherited by the per-flavor product makefiles in device/phh/treble:
 #   personal.mk -> lineage_arm64_bvNE         (mano buildas, full personal build)
 #   vanilla.mk  -> lineage_arm64_bvNE_vanilla (Pure Vanilla, no GMS/microG)
-#   semi.mk     -> lineage_arm64_bvNE_semi    (microG + F-Droid)
-#   gapps.mk    -> lineage_arm64_bvNE_gapps   (MindTheGapps)
+#   semi.mk     -> lineage_arm64_bvNE_semi    (microG + Aurora Store)
+#
+# Full device builds (LineageOS 24) use config/common_full_phone.mk instead.
 #
 # Anything here ships in ALL builds. Keep personal/hardware-niche apps
 # (SeklysMorka, AndroidNfc, AndroidAuto, the full TinyDisplay renderer) OUT of
@@ -14,7 +15,8 @@
 # LieppOS sepolicy (system_ext-side, hosts the lineage health HAL on GSI)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/lieppos/sepolicy
 
-# Thermal camera app (Ulefone IR sensor)
+# Thermal camera app (Ulefone IR sensor). energy_tc2c is a Soong namespace.
+PRODUCT_SOONG_NAMESPACES += vendor/lieppos/energy_tc2c
 PRODUCT_PACKAGES += \
     M170infisens
 

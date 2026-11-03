@@ -1,3 +1,9 @@
+// Namespaced so trees whose vendor blobs also define M170infisens (e.g. the
+// GQ5012BF1 device build, vendor/ulefone/gq5012bf1) can include vendor/lieppos.
+// The GSI common config (lieppos.mk) exports this namespace.
+soong_namespace {
+}
+
 android_app_import {
     name: "M170infisens",
     apk: "M170infisens.apk",
