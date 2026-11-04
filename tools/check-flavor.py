@@ -228,6 +228,10 @@ def main():
         if n and p and "privileged" in p.group(1):
             privileged.add(n.group(1))
     ours = {"com.google.android.gms", "com.android.vending", "com.android.fmradio"}
+    # With enforce, system_server aborts at boot on any missing entry.
+    enforce = any(props(os.path.join(out, f)).get("ro.control_privapp_permissions") == "enforce"
+                  for f in ("system/build.prop", "system_ext/etc/build.prop",
+                            "product/etc/build.prop", "vendor/build.prop"))
     for part in ("system", "system_ext", "product"):
         allow, deny = {}, {}
         for x in glob.glob(os.path.join(out, part, "etc/permissions/*.xml")):
@@ -245,7 +249,7 @@ def main():
             missing = sorted((req & privileged) - allow.get(name, set()) - deny.get(name, set()))
             rel = os.path.relpath(apk, out)
             if missing:
-                (fail if name in ours else warn)("%s (%s) privileged permissions not allowlisted: %s"
+                (fail if enforce or name in ours else warn)("%s (%s) privileged permissions not allowlisted: %s"
                                                  % (rel, name, ", ".join(missing)))
             elif name in ours:
                 ok("%s privapp allowlist complete" % rel)
