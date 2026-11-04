@@ -149,9 +149,11 @@ def main():
             lock_rows[os.path.basename(f[1])] = (f[2], f[3])
 
     expect = {
-        "com.google.android.gms": ("product/priv-app/GmsCore/GmsCore.apk", "GmsCore.apk"),
-        "com.android.vending": ("product/priv-app/FakeStore/FakeStore.apk", "FakeStore.apk"),
-        "com.google.android.gsf": ("product/app/GsfProxy/GsfProxy.apk", "GsfProxy.apk"),
+        # Installed under the MicroG* module names (prebuilt/microg/Android.mk);
+        # the second field is the pinned upstream file in prebuilts.lock.
+        "com.google.android.gms": ("product/priv-app/MicroGGmsCore/MicroGGmsCore.apk", "GmsCore.apk"),
+        "com.android.vending": ("product/priv-app/MicroGCompanion/MicroGCompanion.apk", "FakeStore.apk"),
+        "com.google.android.gsf": ("product/app/MicroGGsfProxy/MicroGGsfProxy.apk", "GsfProxy.apk"),
         "com.aurora.store": ("product/app/AuroraStore/AuroraStore.apk", "AuroraStore.apk"),
     }
     if flavor in MICROG:
