@@ -1,24 +1,37 @@
-android_app_import {
-    name: "TinyDisplay",
-    apk: "TinyDisplay.apk",
-    privileged: true,
-    certificate: "platform",
-    dex_preopt: {
-        enabled: false,
-    },
-    required: ["privapp-permissions-tinydisplay.xml"],
-}
+//
+// TinyDisplay: clean-room replacement for the stock YftMiniScreen app that
+// drives the GQ5012BF1 rear 340x340 CO5300 screen through the vendor
+// vendor.yft.hardware.tinylcd@1.0 HAL, plus the native daemon that owns the
+// rear hyn_ts touch panel. Upstream: ~/projektai/TinyDisplay (built from source here;
+// the old TinyDisplayTouchHelper is superseded by the daemon).
+//
 
-// Must be preloaded: Android refuses non-preload apps joining android.uid.system.
-// This helper reads /dev/input/eventX for the rear hyn_ts 340x340 touch panel and
-// sends signature-protected tap/swipe intents to TinyDisplayService.
-android_app_import {
-    name: "TinyDisplayTouchHelper",
-    apk: "TinyDisplayTouchHelper.apk",
-    privileged: true,
+android_app {
+    name: "TinyDisplay",
+    srcs: ["java/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
     certificate: "platform",
-    dex_preopt: {
-        enabled: false,
+    privileged: true,
+    system_ext_specific: true,
+    static_libs: [
+        "androidx.core_core",
+        "androidx.appcompat_appcompat",
+        "androidx.preference_preference",
+        "com.google.android.material_material",
+    ],
+    required: [
+        "privapp-permissions-tinydisplay.xml",
+        "TinyDisplayTouchDaemon",
+    ],
+    // Shrink only (unused androidx/Material code); no renaming or optimisation,
+    // the HAL wrapper uses reflection.
+    optimize: {
+        enabled: true,
+        shrink: true,
+        optimize: false,
+        obfuscate: false,
     },
 }
 
@@ -26,8 +39,11 @@ prebuilt_etc {
     name: "privapp-permissions-tinydisplay.xml",
     src: "privapp-permissions-tinydisplay.xml",
     sub_dir: "permissions",
+    system_ext_specific: true,
 }
 
+// Owns the rear hyn_ts panel (EVIOCGRAB, so rear touches no longer reach the
+// main display) and forwards gestures / a live touch stream to the app.
 cc_binary {
     name: "TinyDisplayTouchDaemon",
     stem: "tinydisplay_touch_daemon",

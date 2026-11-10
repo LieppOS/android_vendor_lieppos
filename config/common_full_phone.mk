@@ -48,5 +48,12 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.lieppos.microg_restricted_spoofing=false
 endif
 
+# Personal flavor: rear sub-screen app (TinyDisplay, apps/TinyDisplay) and its
+# touch daemon. The daemon's SELinux policy lives in the device tree.
+ifeq ($(LIEPPOS_FLAVOR),personal)
+PRODUCT_PACKAGES += \
+    TinyDisplay
+endif
+
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.lieppos.flavor=$(LIEPPOS_FLAVOR)
