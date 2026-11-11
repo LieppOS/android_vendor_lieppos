@@ -278,6 +278,7 @@ public class TinyDisplayService extends Service {
     }
 
     private void applyConfiguredState(boolean fromBoot) {
+        BootPanelState.mirror(this);
         if (!prefs.getBoolean("background_service_enabled", true)) {
             renderHandler.removeMessages(MSG_RENDER_CLOCK);
             renderHandler.post(() -> { powerOffSubScreen(); stopSelf(); });

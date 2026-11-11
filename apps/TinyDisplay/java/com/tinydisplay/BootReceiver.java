@@ -14,7 +14,22 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(intent.getAction())) {
+            // Before the first unlock: only the mirrored on/off state is readable.
+            if (BootPanelState.offAtBoot(context)) {
+                final PendingResult pending = goAsync();
+                new Thread(() -> {
+                    try {
+                        BootPanelState.powerOff();
+                    } finally {
+                        pending.finish();
+                    }
+                }, "TinyDisplayBootOff").start();
+            }
+            return;
+        }
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+            BootPanelState.mirror(context);
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             if (!prefs.getBoolean("background_service_enabled", true)) {
                 Log.i(TAG, "Boot completed — background service disabled");

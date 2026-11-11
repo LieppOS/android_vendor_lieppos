@@ -98,6 +98,7 @@ public class TinyDisplaySettingsActivity extends CollapsingToolbarBaseActivity {
                 updateBrightnessSummary();
             }
             if ("sub_screen_enabled".equals(key) || "background_service_enabled".equals(key)) {
+                BootPanelState.mirror(requireContext());
                 // The service applies (or stops itself for) the new state.
                 requireContext().startForegroundService(
                         new Intent(requireContext(), TinyDisplayService.class));
