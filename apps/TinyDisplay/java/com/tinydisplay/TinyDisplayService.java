@@ -140,8 +140,12 @@ public class TinyDisplayService extends Service {
     private static final float DRAG_COMMIT = 0.4f;  // fraction of width to switch pages
     private static final int DRAG_SWIPE_MIN2 = 28 * 28;
     private static final long DRAG_LONGPRESS_MS = 600;
-    private LocalServerSocket touchServer;
-    private volatile boolean touchServerRun = false;
+    // Process-wide: LocalServerSocket.close() does not wake a thread blocked in
+    // accept(), so a per-instance server kept the abstract name bound after the
+    // service restarted in the same process ("Address already in use") and live
+    // drag died. One server + accept thread now serves the current instance.
+    private static LocalServerSocket sTouchServer;
+    private static Thread sTouchThread;
     private int dragStartX, dragStartY;
     private long dragDownTime;
     private boolean dragDecided = false;
@@ -545,23 +549,28 @@ public class TinyDisplayService extends Service {
 
     // ── Live drag: page follows the finger ─────────────────────────
 
-    private void startTouchServer() {
-        touchServerRun = true;
-        Thread t = new Thread(this::touchServerLoop, "tinydisplay_touchsock");
-        t.setDaemon(true);
-        t.start();
+    private static synchronized void startTouchServer() {
+        if (sTouchThread != null && sTouchThread.isAlive()) return;
+        sTouchThread = new Thread(TinyDisplayService::touchServerLoop, "tinydisplay_touchsock");
+        sTouchThread.setDaemon(true);
+        sTouchThread.start();
     }
 
-    private void touchServerLoop() {
-        while (touchServerRun) {
+    private static void touchServerLoop() {
+        while (true) {
             try {
-                if (touchServer == null) touchServer = new LocalServerSocket(TOUCH_SOCKET);
-                LocalSocket c = touchServer.accept();
-                readTouchClient(c);
+                if (sTouchServer == null) sTouchServer = new LocalServerSocket(TOUCH_SOCKET);
+                LocalSocket c = sTouchServer.accept();
+                TinyDisplayService s = instance;
+                if (s != null) {
+                    s.readTouchClient(c);
+                } else {
+                    try { c.close(); } catch (Exception ignored) {}
+                }
             } catch (IOException e) {
                 Log.w(TAG, "touch server error: " + e.getMessage());
-                try { if (touchServer != null) touchServer.close(); } catch (Exception ignored) {}
-                touchServer = null;
+                try { if (sTouchServer != null) sTouchServer.close(); } catch (Exception ignored) {}
+                sTouchServer = null;
                 try { Thread.sleep(800); } catch (InterruptedException ie) { return; }
             }
         }
@@ -1098,7 +1107,7 @@ public class TinyDisplayService extends Service {
 
     // ── Foreground notification ──────────────────────────────────────
 
-    static TinyDisplayService instance;
+    static volatile TinyDisplayService instance;
 
     private void startForegroundNotification() {
         instance = this;
@@ -1194,8 +1203,6 @@ public class TinyDisplayService extends Service {
     public void onDestroy() {
         super.onDestroy();
         instance = null;
-        touchServerRun = false;
-        try { if (touchServer != null) touchServer.close(); } catch (Exception ignored) {}
         try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(timeReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(screenReceiver); } catch (Exception ignored) {}

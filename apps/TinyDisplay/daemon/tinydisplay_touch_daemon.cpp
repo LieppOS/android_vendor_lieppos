@@ -237,7 +237,9 @@ static void handle_touch_event(TouchState& st, const struct input_event& ev) {
         else if (ev.code == ABS_MT_POSITION_Y || ev.code == ABS_Y) { st.y = ev.value; maybe_capture_start(st, ev); stream_move(st); }
         else if (ev.code == ABS_MT_TRACKING_ID) {
             if (ev.value >= 0) {
-                if (!st.touching) { st.touching = true; st.startPending = true; st.sx = st.sy = -1; maybe_capture_start(st, ev); }
+                // hyn_ts sends TRACKING_ID before the new X/Y: drop the previous
+                // touch's position so the start is not the last gesture's end.
+                if (!st.touching) { st.touching = true; st.startPending = true; st.sx = st.sy = -1; st.x = st.y = -1; maybe_capture_start(st, ev); }
             } else if (st.touching) {
                 st.touching = false;
                 touch_up(st, ev);
