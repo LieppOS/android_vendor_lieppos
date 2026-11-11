@@ -3,100 +3,93 @@ package com.tinydisplay;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Build;
 import android.provider.Settings;
-import android.util.TypedValue;
-import android.view.MenuItem;
-import android.view.View;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
-public class TinyDisplaySettingsActivity extends AppCompatActivity {
+import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
+
+/**
+ * Settings > Display > Rear screen. Built from the same SettingsLib pieces as
+ * Settings' own sub-pages (collapsing toolbar, main switch bar, footer) with
+ * Theme.SubSettingsBase, so it looks like part of Settings.
+ */
+public class TinyDisplaySettingsActivity extends CollapsingToolbarBaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // The Settings homepage tile points here; always show the modern
-        // dashboard (MainActivity) instead of the bare preference list.
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(intent);
-        finish();
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame,
+                            new SettingsFragment())
+                    .commit();
         }
-        return super.onOptionsItemSelected(item);
     }
 
     public static class SettingsFragment extends PreferenceFragmentCompat
             implements SharedPreferences.OnSharedPreferenceChangeListener {
 
+        private RearPreviewPreference mPreview;
+
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.tinydisplay_preferences, rootKey);
+            mPreview = findPreference("rear_preview");
             updateBrightnessSummary();
             Preference notif = findPreference("notification_access");
             if (notif != null) {
                 notif.setOnPreferenceClickListener(p -> {
                     try {
-                        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                        startActivity(new Intent(
+                                Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                                        new android.content.ComponentName(requireContext(),
+                                                NotificationListener.class).flattenToString()));
                     } catch (Exception e) {
-                        startActivity(new Intent(Settings.ACTION_SETTINGS));
+                        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                     }
                     return true;
                 });
             }
-            updateNotificationAccessSummary();
-        }
-
-        @Override
-        public void onViewCreated(View view, Bundle savedInstanceState) {
-            super.onViewCreated(view, savedInstanceState);
-            getListView().setBackgroundColor(resolveColor(android.R.attr.colorBackground));
-            getListView().setClipToPadding(false);
-            int horizontalPadding = (int) (8 * getResources().getDisplayMetrics().density);
-            int verticalPadding = (int) (24 * getResources().getDisplayMetrics().density);
-            getListView().setPadding(
-                    horizontalPadding,
-                    getListView().getPaddingTop(),
-                    horizontalPadding,
-                    verticalPadding);
         }
 
         @Override
         public void onResume() {
             super.onResume();
-            updateNotificationAccessSummary();
+            updateNotificationAccess();
             PreferenceManager.getDefaultSharedPreferences(requireContext())
                     .registerOnSharedPreferenceChangeListener(this);
-        }
-
-        private void updateNotificationAccessSummary() {
-            Preference notif = findPreference("notification_access");
-            if (notif == null) return;
-            String flat = Settings.Secure.getString(requireContext().getContentResolver(),
-                    "enabled_notification_listeners");
-            boolean granted = flat != null && flat.contains(requireContext().getPackageName());
-            notif.setSummary(granted
-                    ? R.string.dash_notif_access_granted
-                    : R.string.dash_notif_access_needed);
+            TinyDisplayService.setFrameListener(frame -> {
+                if (mPreview != null) mPreview.update(frame);
+            });
+            if (PreferenceManager.getDefaultSharedPreferences(requireContext())
+                    .getBoolean("sub_screen_enabled", false)) {
+                // Keep the renderer alive so the preview has a live source.
+                requireContext().startForegroundService(
+                        new Intent(requireContext(), TinyDisplayService.class));
+            }
         }
 
         @Override
         public void onPause() {
             super.onPause();
+            TinyDisplayService.setFrameListener(null);
             PreferenceManager.getDefaultSharedPreferences(requireContext())
                     .unregisterOnSharedPreferenceChangeListener(this);
+        }
+
+        /** Only shown while access is missing; the feature needs it. */
+        private void updateNotificationAccess() {
+            Preference notif = findPreference("notification_access");
+            if (notif == null) return;
+            String flat = Settings.Secure.getString(requireContext().getContentResolver(),
+                    "enabled_notification_listeners");
+            boolean granted = flat != null && flat.contains(requireContext().getPackageName());
+            notif.setVisible(!granted);
         }
 
         @Override
@@ -104,26 +97,12 @@ public class TinyDisplaySettingsActivity extends AppCompatActivity {
             if ("brightness".equals(key)) {
                 updateBrightnessSummary();
             }
-
-            if ("background_service_enabled".equals(key)) {
-                Intent svc = new Intent(requireContext(), TinyDisplayService.class);
-                if (sp.getBoolean(key, true)) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        requireContext().startForegroundService(svc);
-                    } else {
-                        requireContext().startService(svc);
-                    }
-                } else {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        requireContext().startForegroundService(svc);
-                    } else {
-                        requireContext().startService(svc);
-                    }
-                }
+            if ("sub_screen_enabled".equals(key) || "background_service_enabled".equals(key)) {
+                // The service applies (or stops itself for) the new state.
+                requireContext().startForegroundService(
+                        new Intent(requireContext(), TinyDisplayService.class));
             }
-
-            Intent intent = new Intent("com.tinydisplay.CONFIG_CHANGED");
-            requireContext().sendBroadcast(intent);
+            requireContext().sendBroadcast(new Intent("com.tinydisplay.CONFIG_CHANGED"));
         }
 
         private void updateBrightnessSummary() {
@@ -131,12 +110,6 @@ public class TinyDisplaySettingsActivity extends AppCompatActivity {
             if (bp != null && bp.getEntry() != null) {
                 bp.setSummary(bp.getEntry());
             }
-        }
-
-        private int resolveColor(int attr) {
-            TypedValue value = new TypedValue();
-            requireContext().getTheme().resolveAttribute(attr, value, true);
-            return value.data;
         }
     }
 }

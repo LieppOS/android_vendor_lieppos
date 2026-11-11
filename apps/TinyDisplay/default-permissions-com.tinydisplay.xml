@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Granted by the ROM so the Settings page never shows permission dialogs:
+     camera (rear-screen viewfinder / photo button), phone state + call log +
+     contacts (incoming-call screen with the caller's name). -->
+<exceptions>
+    <exception package="com.tinydisplay">
+        <permission name="android.permission.CAMERA" fixed="false" />
+        <permission name="android.permission.READ_PHONE_STATE" fixed="false" />
+        <permission name="android.permission.READ_CALL_LOG" fixed="false" />
+        <permission name="android.permission.READ_CONTACTS" fixed="false" />
+    </exception>
+</exceptions>

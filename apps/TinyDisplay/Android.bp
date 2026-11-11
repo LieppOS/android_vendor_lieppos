@@ -15,14 +15,18 @@ android_app {
     certificate: "platform",
     privileged: true,
     system_ext_specific: true,
+    // Settings > Display > Rear screen uses Settings' own page components.
     static_libs: [
         "androidx.core_core",
-        "androidx.appcompat_appcompat",
         "androidx.preference_preference",
-        "com.google.android.material_material",
+        "SettingsLibSettingsTheme",
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibMainSwitchPreference",
+        "SettingsLibFooterPreference",
     ],
     required: [
         "privapp-permissions-tinydisplay.xml",
+        "default-permissions-com.tinydisplay.xml",
         "TinyDisplayTouchDaemon",
     ],
     // Shrink only (unused androidx/Material code); no renaming or optimisation,
@@ -39,6 +43,13 @@ prebuilt_etc {
     name: "privapp-permissions-tinydisplay.xml",
     src: "privapp-permissions-tinydisplay.xml",
     sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-com.tinydisplay.xml",
+    src: "default-permissions-com.tinydisplay.xml",
+    sub_dir: "default-permissions",
     system_ext_specific: true,
 }
 

@@ -3,8 +3,8 @@
     <string name="app_name">TinyDisplay</string>
 
     <!-- Settings injection -->
-    <string name="settings_title">TinyDisplay</string>
-    <string name="settings_summary">Rear sub-screen display</string>
+    <string name="settings_title">Rear screen</string>
+    <string name="settings_summary">Clock, notifications and camera on the back display</string>
 
     <!-- Preference categories -->
     <string name="pref_cat_display">Display</string>
@@ -14,36 +14,36 @@
     <string name="pref_cat_permissions">Permissions</string>
 
     <!-- Preferences -->
-    <string name="pref_enabled">Sub-screen</string>
+    <string name="pref_enabled">Use rear screen</string>
     <string name="pref_enabled_summary">Power on the rear sub-screen</string>
     <string name="pref_brightness">Brightness</string>
     <string name="pref_show_clock">Clock</string>
     <string name="pref_show_clock_summary">Display time, date, and battery</string>
     <string name="pref_show_notifs">Notifications</string>
-    <string name="pref_show_notifs_summary">Show app notifications on sub-screen</string>
+    <string name="pref_show_notifs_summary">Show app notifications on the rear screen</string>
     <string name="pref_show_calls">Incoming calls</string>
-    <string name="pref_show_calls_summary">Show caller info on sub-screen</string>
+    <string name="pref_show_calls_summary">Show who is calling</string>
     <string name="pref_background_service">Background service</string>
-    <string name="pref_background_service_summary">Start TinyDisplay automatically and keep hardware state managed</string>
+    <string name="pref_background_service_summary">Start the rear screen service at boot</string>
     <string name="pref_auto_off">Turn off with screen</string>
-    <string name="pref_auto_off_summary">Power off sub-screen when main display turns off</string>
+    <string name="pref_auto_off_summary">Turn the rear screen off when the main screen turns off</string>
     <string name="pref_cat_notifications">Notifications</string>
     <string name="pref_wake_on_notif">Wake on notification</string>
-    <string name="pref_wake_on_notif_summary">Briefly light up the sub-screen to show a notification even when the main screen is off</string>
+    <string name="pref_wake_on_notif_summary">Briefly light up the rear screen for new notifications, even when the main screen is off</string>
 
     <!-- Clock face -->
     <string name="pref_clock_face">Clock face</string>
 
     <!-- Power / behavior -->
     <string name="pref_aod">Always-on display</string>
-    <string name="pref_aod_summary">Show a dim clock instead of turning the sub-screen fully off</string>
-    <string name="pref_pocket">Pocket / cover detection</string>
-    <string name="pref_pocket_summary">Turn the sub-screen off when the proximity sensor is covered</string>
+    <string name="pref_aod_summary">Show a dim clock instead of turning the rear screen off</string>
+    <string name="pref_pocket">Pocket detection</string>
+    <string name="pref_pocket_summary">Turn the rear screen off when the proximity sensor is covered</string>
     <string name="pref_photo_key">Photo button</string>
-    <string name="pref_photo_key_summary">Hardware key that snaps a front-camera selfie</string>
+    <string name="pref_photo_key_summary">Side button that takes a front-camera photo</string>
 
     <!-- Gestures -->
-    <string name="pref_cat_gestures">Rear-touch gestures</string>
+    <string name="pref_cat_gestures">Rear screen gestures</string>
     <string name="pref_gesture_double_tap">Double tap</string>
     <string name="pref_gesture_long_press">Long press</string>
     <string name="pref_gesture_swipe_up">Swipe up</string>
@@ -54,7 +54,7 @@
     <string name="dash_subtitle">Rear 1.04\" sub-screen control</string>
     <string name="dash_status_title">Status</string>
     <string name="dash_notif_access_title">Notification access</string>
-    <string name="dash_notif_access_needed">Not granted — required to show notifications on the sub-screen</string>
+    <string name="dash_notif_access_needed">Allow notification access to show notifications on the rear screen</string>
     <string name="dash_notif_access_granted">Granted</string>
     <string name="dash_grant_access">Grant access</string>
     <string name="dash_manage_access">Manage</string>
@@ -63,5 +63,7 @@
     <string name="dash_settings">Open all settings</string>
     <string name="dash_preview">Preview on sub-screen</string>
     <string name="dash_section_settings">Settings</string>
-    <string name="dash_mirror_hint">Live rear output — tap / swipe to control</string>
+    <string name="dash_mirror_hint">Live preview. Tap or swipe it to control the rear screen.</string>
+    <string name="pref_cat_show">Show on rear screen</string>
+    <string name="preview_description">Live preview of the rear screen</string>
 </resources>
