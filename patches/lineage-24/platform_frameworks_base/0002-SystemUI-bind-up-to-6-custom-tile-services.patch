@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ArnoldasMk <arnoldas.kanobi@gmail.com>
+Date: Thu, 12 Nov 2026 13:06:29 +0200
+Subject: [PATCH 2/7] SystemUI: bind up to 6 custom tile services
+
+A custom tile is shown as unavailable until its service is bound, and
+each new bind keeps its slot for MIN_BIND_TIME (5 s). With the default of
+3 bound services, the 4th custom tile (here Safety Center plus the red,
+blue and super flashlight tiles) stayed greyed out for several seconds
+after SystemUI started or Quick Settings opened. Memory pressure still
+reduces the limit to REDUCED_MAX_BOUND.
+
+Change-Id: I26ada91a2b86bb012bdce59ecde973bebc5c3091
+---
+ .../src/com/android/systemui/qs/external/TileServices.java | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/external/TileServices.java b/packages/SystemUI/src/com/android/systemui/qs/external/TileServices.java
+index c7e218b3cb99..cf6696cc42a1 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/external/TileServices.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/external/TileServices.java
+@@ -64,7 +64,12 @@ import javax.inject.Provider;
+  */
+ @SysUISingleton
+ public class TileServices extends IQSService.Stub {
+-    static final int DEFAULT_MAX_BOUND = 3;
++    // LieppOS: 3 -> 6. A custom tile shows as unavailable until its service is
++    // bound, and every new bind holds its slot for MIN_BIND_TIME (5 s), so the
++    // 4th custom tile (Safety Center + ArmorParts' red, blue and super
++    // flashlight) stayed greyed out for ~5 s each time QS opened. Memory
++    // pressure still reduces this to REDUCED_MAX_BOUND.
++    static final int DEFAULT_MAX_BOUND = 6;
+     static final int REDUCED_MAX_BOUND = 1;
+     private static final String TAG = "TileServices";
+     private static final int META_DATA_QUERY_FLAGS = PackageManager.GET_META_DATA
+-- 
+2.56.0
+

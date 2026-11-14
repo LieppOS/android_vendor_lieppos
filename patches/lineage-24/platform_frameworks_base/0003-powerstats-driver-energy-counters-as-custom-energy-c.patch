@@ -1,0 +1,189 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ArnoldasMk <arnoldas.kanobi@gmail.com>
+Date: Sat, 14 Nov 2026 16:33:05 +0200
+Subject: [PATCH 3/7] powerstats: driver energy counters as custom energy
+ consumers
+
+Without a PowerStats HAL, read the cumulative energy counters listed in
+ro.lieppos.power.energy_consumers (Name:/sys/path;...) and report them as
+EnergyConsumers of type OTHER. BatteryStats turns them into custom power
+components, which Settings > Battery usage lists with the built-in ones.
+
+Change-Id: Iddedf0f11f8d3117c376e2f39879c77174192fd4
+---
+ .../powerstats/LiepposEnergyConsumers.java    | 142 ++++++++++++++++++
+ .../powerstats/PowerStatsHALWrapper.java      |   8 +-
+ 2 files changed, 148 insertions(+), 2 deletions(-)
+ create mode 100644 services/core/java/com/android/server/powerstats/LiepposEnergyConsumers.java
+
+diff --git a/services/core/java/com/android/server/powerstats/LiepposEnergyConsumers.java b/services/core/java/com/android/server/powerstats/LiepposEnergyConsumers.java
+new file mode 100644
+index 000000000000..68e48d056f17
+--- /dev/null
++++ b/services/core/java/com/android/server/powerstats/LiepposEnergyConsumers.java
+@@ -0,0 +1,142 @@
++/*
++ * Copyright (C) 2026 LieppOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.server.powerstats;
++
++import android.annotation.Nullable;
++import android.hardware.power.stats.Channel;
++import android.hardware.power.stats.EnergyConsumer;
++import android.hardware.power.stats.EnergyConsumerAttribution;
++import android.hardware.power.stats.EnergyConsumerResult;
++import android.hardware.power.stats.EnergyConsumerType;
++import android.hardware.power.stats.EnergyMeasurement;
++import android.hardware.power.stats.PowerEntity;
++import android.hardware.power.stats.StateResidencyResult;
++import android.os.SystemClock;
++import android.os.SystemProperties;
++import android.util.Slog;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.Paths;
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * LieppOS: power stats source for devices without a PowerStats HAL whose drivers keep their
++ * own energy counters. Each entry of {@code ro.lieppos.power.energy_consumers}
++ * ("Name:/sys/path;Name:/sys/path", "_" in a name shows as a space) is reported as an EnergyConsumer of type OTHER; the file
++ * holds the cumulative energy in microwatt-seconds. BatteryStats turns these into custom power
++ * components, which Settings > Battery usage lists next to Screen, Camera, etc.
++ */
++final class LiepposEnergyConsumers implements PowerStatsHALWrapper.IPowerStatsHALWrapper {
++    private static final String TAG = "LiepposEnergyConsumers";
++    static final String PROP = "ro.lieppos.power.energy_consumers";
++
++    private final EnergyConsumer[] mConsumers;
++    private final Path[] mPaths;
++
++    private LiepposEnergyConsumers(List<String> names, List<Path> paths) {
++        mConsumers = new EnergyConsumer[names.size()];
++        mPaths = paths.toArray(new Path[0]);
++        for (int i = 0; i < mConsumers.length; i++) {
++            EnergyConsumer c = new EnergyConsumer();
++            c.id = i;
++            c.ordinal = i;
++            c.type = EnergyConsumerType.OTHER;
++            c.name = names.get(i);
++            mConsumers[i] = c;
++        }
++    }
++
++    /** Null when the property is unset or none of its counters exist. */
++    @Nullable
++    static LiepposEnergyConsumers create() {
++        String spec = SystemProperties.get(PROP, "");
++        if (spec.isEmpty()) return null;
++        List<String> names = new ArrayList<>();
++        List<Path> paths = new ArrayList<>();
++        for (String entry : spec.split(";")) {
++            int eq = entry.indexOf(':');
++            if (eq <= 0) continue;
++            // "_" stands for a space (make splits property values at spaces).
++            String name = entry.substring(0, eq).trim().replace('_', ' ');
++            Path path = Paths.get(entry.substring(eq + 1).trim());
++            if (readUws(path) < 0) {
++                Slog.w(TAG, "skipping " + name + ": " + path + " not readable");
++                continue;
++            }
++            names.add(name);
++            paths.add(path);
++        }
++        if (names.isEmpty()) return null;
++        Slog.i(TAG, "energy consumers: " + names);
++        return new LiepposEnergyConsumers(names, paths);
++    }
++
++    private static long readUws(Path path) {
++        try {
++            return Long.parseLong(
++                    new String(Files.readAllBytes(path), StandardCharsets.US_ASCII).trim());
++        } catch (IOException | NumberFormatException | SecurityException e) {
++            return -1;
++        }
++    }
++
++    @Override
++    public PowerEntity[] getPowerEntityInfo() {
++        return new PowerEntity[0];
++    }
++
++    @Override
++    public StateResidencyResult[] getStateResidency(int[] powerEntityIds) {
++        return new StateResidencyResult[0];
++    }
++
++    @Override
++    public EnergyConsumer[] getEnergyConsumerInfo() {
++        return mConsumers;
++    }
++
++    @Override
++    public EnergyConsumerResult[] getEnergyConsumed(int[] energyConsumerIds) {
++        int[] ids = energyConsumerIds;
++        if (ids == null || ids.length == 0) {
++            ids = new int[mConsumers.length];
++            for (int i = 0; i < ids.length; i++) ids[i] = i;
++        }
++        List<EnergyConsumerResult> results = new ArrayList<>(ids.length);
++        long now = SystemClock.elapsedRealtime();
++        for (int id : ids) {
++            if (id < 0 || id >= mPaths.length) continue;
++            long uws = readUws(mPaths[id]);
++            if (uws < 0) continue;
++            EnergyConsumerResult r = new EnergyConsumerResult();
++            r.id = id;
++            r.timestampMs = now;
++            r.energyUWs = uws;
++            r.attribution = new EnergyConsumerAttribution[0];
++            results.add(r);
++        }
++        return results.toArray(new EnergyConsumerResult[0]);
++    }
++
++    @Override
++    public Channel[] getEnergyMeterInfo() {
++        return new Channel[0];
++    }
++
++    @Override
++    public EnergyMeasurement[] readEnergyMeter(int[] channelIds) {
++        return new EnergyMeasurement[0];
++    }
++
++    @Override
++    public boolean isInitialized() {
++        return true;
++    }
++}
+diff --git a/services/core/java/com/android/server/powerstats/PowerStatsHALWrapper.java b/services/core/java/com/android/server/powerstats/PowerStatsHALWrapper.java
+index 8ea29198b8d5..2948c0668e14 100644
+--- a/services/core/java/com/android/server/powerstats/PowerStatsHALWrapper.java
++++ b/services/core/java/com/android/server/powerstats/PowerStatsHALWrapper.java
+@@ -335,9 +335,13 @@ public final class PowerStatsHALWrapper {
+         PowerStatsHAL20WrapperImpl powerStatsHAL20WrapperImpl = new PowerStatsHAL20WrapperImpl();
+         if (powerStatsHAL20WrapperImpl.isInitialized()) {
+             return powerStatsHAL20WrapperImpl;
+-        } else {
+-            return new PowerStatsHAL10WrapperImpl();
+         }
++        // LieppOS: no HAL, but the kernel drivers keep energy counters.
++        IPowerStatsHALWrapper lieppos = LiepposEnergyConsumers.create();
++        if (lieppos != null) {
++            return lieppos;
++        }
++        return new PowerStatsHAL10WrapperImpl();
+     }
+ 
+     private static class VintfHalCache implements Supplier<IPowerStats>, IBinder.DeathRecipient {
+-- 
+2.56.0
+

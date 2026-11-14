@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ArnoldasMk <arnoldas.kanobi@gmail.com>
+Date: Sat, 14 Nov 2026 21:24:19 +0200
+Subject: [PATCH 4/7] power/stats: restart accumulated usage stats when custom
+ components change
+
+Accumulated BatteryUsageStats stored before the custom power components
+changed (e.g. new driver energy consumers) cannot take the new components
+and hid them from Settings > Battery usage until the next stats reset.
+Discard and restart the accumulation instead. Adds
+BatteryUsageStats.Builder.getCustomPowerComponentNames() (hidden API).
+
+Change-Id: I24b3b7fddf4100b650e47850433936754905eea7
+---
+ core/java/android/os/BatteryUsageStats.java        |  6 ++++++
+ .../power/stats/BatteryUsageStatsProvider.java     | 14 ++++++++++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/core/java/android/os/BatteryUsageStats.java b/core/java/android/os/BatteryUsageStats.java
+index 0436f6692708..a2073c62f9d0 100644
+--- a/core/java/android/os/BatteryUsageStats.java
++++ b/core/java/android/os/BatteryUsageStats.java
+@@ -902,6 +902,12 @@ public final class BatteryUsageStats implements Parcelable, Closeable {
+      * Builder for BatteryUsageStats.
+      */
+     public static final class Builder {
++        /** Custom power component names this builder was created with. */
++        @NonNull
++        public String[] getCustomPowerComponentNames() {
++            return mCustomPowerComponentNames;
++        }
++
+         private final CursorWindow mBatteryConsumersCursorWindow;
+         @NonNull
+         private final String[] mCustomPowerComponentNames;
+diff --git a/services/core/java/com/android/server/power/stats/BatteryUsageStatsProvider.java b/services/core/java/com/android/server/power/stats/BatteryUsageStatsProvider.java
+index 771e8d62ff58..bad168468dca 100644
+--- a/services/core/java/com/android/server/power/stats/BatteryUsageStatsProvider.java
++++ b/services/core/java/com/android/server/power/stats/BatteryUsageStatsProvider.java
+@@ -231,6 +231,20 @@ public class BatteryUsageStatsProvider {
+         long endWallClockTime = mClock.currentTimeMillis();
+         long endMonotonicTime = mMonotonicClock.monotonicTime();
+ 
++        // LieppOS: accumulated stats stored before the custom power components changed (e.g.
++        // new driver energy consumers) cannot take the new components and would hide them
++        // until the next battery stats reset. Start a new accumulation instead.
++        if (accumulatedStats.builder != null && !Arrays.equals(
++                accumulatedStats.builder.getCustomPowerComponentNames(),
++                session.getCustomEnergyConsumerNames())) {
++            Log.w(TAG, "Custom power components changed to "
++                    + Arrays.toString(session.getCustomEnergyConsumerNames())
++                    + "; restarting accumulated battery usage stats");
++            accumulatedStats.builder.discard();
++            accumulatedStats.builder = null;
++            startMonotonicTime = session.getMonotonicStartTime();
++        }
++
+         if (accumulatedStats.builder == null) {
+             accumulatedStats.builder = new BatteryUsageStats.Builder(
+                     session.getCustomEnergyConsumerNames(), true, true, true, 0);
+-- 
+2.56.0
+

@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ArnoldasMk <arnoldas.kanobi@gmail.com>
+Date: Sat, 14 Nov 2026 21:24:19 +0200
+Subject: [PATCH 6/7] DisplayModeDirector: optional full refresh range in
+ battery saver
+
+ro.lieppos.low_power_limits_refresh_rate=false keeps the panel's refresh
+range in battery saver; the default keeps AOSP's 60 Hz cap.
+
+Change-Id: I4c9d58a84b910d35e7ab6ad44b0583f56814d0a5
+---
+ .../com/android/server/display/mode/DisplayModeDirector.java | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+index c6927a6725ca..c88f93be17c4 100644
+--- a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
++++ b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+@@ -1170,7 +1170,10 @@ public class DisplayModeDirector {
+             mIsLowPower = Settings.Global.getInt(mContext.getContentResolver(),
+                     Settings.Global.LOW_POWER_MODE, 0 /*default*/) != 0;
+             final Vote vote;
+-            if (mIsLowPower) {
++            // LieppOS: devices may keep their full refresh range in battery saver
++            // (ro.lieppos.low_power_limits_refresh_rate=false). Default keeps AOSP's 60 Hz cap.
++            if (mIsLowPower && SystemProperties.getBoolean(
++                    "ro.lieppos.low_power_limits_refresh_rate", true)) {
+                 vote = Vote.forRenderFrameRates(0f, 60f);
+             } else {
+                 vote = null;
+-- 
+2.56.0
+
