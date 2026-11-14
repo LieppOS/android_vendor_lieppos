@@ -1057,12 +1057,32 @@ public class TinyDisplayService extends Service {
 
     // ── Phone state ──────────────────────────────────────────────────
 
+    /*
+     * Kept so onDestroy can unregister it. It used to be anonymous and never
+     * removed: every service start/stop in the same process leaked one
+     * registration (and the dead service instance it references) in
+     * TelephonyRegistry, until the per-process limit made onCreate throw
+     * "exceeded the number of permissible registered listeners".
+     */
+    private PhoneStateListener phoneListener;
+
+    @SuppressWarnings("deprecation")
+    private void unregisterPhoneListener() {
+        if (phoneListener == null) return;
+        TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+        if (tm != null) {
+            try { tm.listen(phoneListener, PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) {}
+        }
+        phoneListener = null;
+    }
+
     @SuppressWarnings("deprecation")
     private void registerPhoneListener() {
         TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
         if (tm == null) return;
+        unregisterPhoneListener();
         try {
-            tm.listen(new PhoneStateListener() {
+            tm.listen(phoneListener = new PhoneStateListener() {
                 @Override public void onCallStateChanged(int state, String incomingNumber) {
                     switch (state) {
                         case TelephonyManager.CALL_STATE_RINGING:
@@ -1209,6 +1229,7 @@ public class TinyDisplayService extends Service {
         try { unregisterReceiver(screenReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(shutdownReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(configReceiver); } catch (Exception ignored) {}
+        unregisterPhoneListener();
         if (sensorManager != null && sensorsRegistered) {
             try { sensorManager.unregisterListener(proximityListener); } catch (Exception ignored) {}
         }
