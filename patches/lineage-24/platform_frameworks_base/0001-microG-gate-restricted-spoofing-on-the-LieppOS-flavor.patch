@@ -14,19 +14,24 @@ force-queryable exception uses the same isMicrogSigned() gate.
 
 Port of patches/personal/platform_frameworks_base/0003 (LineageOS 23.2 GSI)
 to LineageOS 24, with the false case now actively disabling spoofing.
+
+Rebased 2026-12-11 onto LineageOS 3404c6f978ff ("Deduplicate microG
+signature spoofing checks"): the gate now lives in MicrogUtils.isMicrogSigned(),
+which ComputerEngine, AppsFilterImpl and CurrentUserServiceSupplier share.
 ---
-diff --git a/services/core/java/com/android/server/pm/ComputerEngine.java b/services/core/java/com/android/server/pm/ComputerEngine.java
---- a/services/core/java/com/android/server/pm/ComputerEngine.java
-+++ b/services/core/java/com/android/server/pm/ComputerEngine.java
-@@ -109,6 +109,7 @@ import android.os.IBinder;
- import android.os.ParcelableException;
- import android.os.PatternMatcher;
- import android.os.Process;
+diff --git a/core/java/com/android/internal/content/MicrogUtils.java b/core/java/com/android/internal/content/MicrogUtils.java
+index 71b32ff6bb24..54d9e482016e 100644
+--- a/core/java/com/android/internal/content/MicrogUtils.java
++++ b/core/java/com/android/internal/content/MicrogUtils.java
+@@ -14,6 +14,7 @@ import android.content.pm.PackageManager;
+ import android.content.pm.Signature;
+ import android.content.pm.SigningDetails;
+ import android.os.Bundle;
 +import android.os.SystemProperties;
- import android.os.Trace;
- import android.os.UserHandle;
- import android.os.UserManager;
-@@ -1491,8 +1492,24 @@ public class ComputerEngine implements Computer {
+ import android.text.TextUtils;
+ 
+ import com.android.server.pm.pkg.AndroidPackage;
+@@ -36,18 +37,34 @@ public final class MicrogUtils {
  
      public static native boolean isDebuggable();
  
@@ -46,9 +51,23 @@ diff --git a/services/core/java/com/android/server/pm/ComputerEngine.java b/serv
 +        return enabled;
 +    }
 +
-     public static boolean isMicrogSigned(AndroidPackage p) {
--        if (!isDebuggable()) {
-+        if (!isMicrogSpoofingEnabled()) {
-             return false;
-         }
+     private static boolean isMicrogPackageName(@Nullable String packageName) {
+         return COMPANION_PACKAGE_NAME.equals(packageName)
+                 || SERVICES_PACKAGE_NAME.equals(packageName);
+     }
  
+     /**
+-     * Whether the package is a microG package signed with the real microG key. Always false on
+-     * non-debuggable builds.
++     * Whether the package is a microG package signed with the real microG key. Always false unless
++     * the build allows microG signature spoofing (see {@link #isMicrogSpoofingEnabled}).
+      */
+     public static boolean isMicrogSigned(@NonNull AndroidPackage pkg) {
+         SigningDetails signingDetails = pkg.getSigningDetails();
+-        return isDebuggable() && isMicrogPackageName(pkg.getPackageName())
++        return isMicrogSpoofingEnabled() && isMicrogPackageName(pkg.getPackageName())
+                 && signingDetails != null
+                 && Signature.areExactMatch(signingDetails, new Signature[]{REAL_SIGNATURE});
+     }
+-- 
+2.47.0
