@@ -31,8 +31,16 @@ public class BootReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             BootPanelState.mirror(context);
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            if (!prefs.getBoolean("background_service_enabled", true)) {
-                Log.i(TAG, "Boot completed — background service disabled");
+            if (BootPanelState.isDisabled(prefs)) {
+                Log.i(TAG, "Boot completed — rear screen disabled");
+                final PendingResult pending = goAsync();
+                new Thread(() -> {
+                    try {
+                        BootPanelState.powerOff();
+                    } finally {
+                        pending.finish();
+                    }
+                }, "TinyDisplayBootOff").start();
                 return;
             }
 

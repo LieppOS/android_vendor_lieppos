@@ -18,7 +18,7 @@ import com.tinydisplay.hal.TinyLcdHal;
  * The master on/off state is mirrored into device-protected storage whenever
  * it is known (after unlock), so at LOCKED_BOOT_COMPLETED the receiver can
  * power the panel down right away when the rear screen is disabled. With no
- * mirror yet (first boot after this update) nothing changes until unlock.
+ * mirror yet (fresh install), the rear screen defaults to off.
  */
 final class BootPanelState {
     private static final String TAG = "TinyDisplayBoot";
@@ -45,7 +45,7 @@ final class BootPanelState {
     }
 
     static boolean offAtBoot(Context context) {
-        return deviceProtected(context).getBoolean(KEY_OFF, false);
+        return deviceProtected(context).getBoolean(KEY_OFF, true);
     }
 
     /** Hard-off as TinyDisplayService does with the master switch off. */

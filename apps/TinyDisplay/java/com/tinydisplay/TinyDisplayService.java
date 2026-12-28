@@ -869,13 +869,19 @@ public class TinyDisplayService extends Service {
 
     /** Handle an F1/F2 hardware key; capture a real photo if it is the chosen shutter. */
     private void onShutterKey(String which) {
+        if (!prefs.getBoolean("sub_screen_enabled", false)) {
+            Log.i(TAG, "Shutter key ignored: rear screen disabled");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
+        }
         String key = prefs.getString("photo_key", "f2");
         if (!which.equals(key)) { Log.i(TAG, "Key " + which + " ignored (shutter=" + key + ")"); return; }
         renderHandler.post(this::takePhoto);
     }
 
     private void takePhoto() {
-        if (photoInProgress) return;
+        if (!prefs.getBoolean("sub_screen_enabled", false) || photoInProgress) return;
         photoInProgress = true;
         Log.i(TAG, "Photo requested");
         pocketCovered = false;
